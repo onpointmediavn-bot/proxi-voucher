@@ -105,15 +105,23 @@
       </div>
 
       <div>
-        <label for="giam">Số tiền giảm <small>(đồng)</small></label>
-        <input type="text" id="giam" inputmode="numeric" placeholder="VD: 500.000">
+        <div class="row2">
+          <div>
+            <label for="giam">Số tiền giảm <small>(đồng)</small></label>
+            <input type="text" id="giam" inputmode="numeric" placeholder="VD: 500.000">
+          </div>
+          <div>
+            <label for="sau">Hoặc giá sau giảm <small>(đồng)</small></label>
+            <input type="text" id="sau" inputmode="numeric" placeholder="VD: 1.500.000">
+          </div>
+        </div>
         <div class="chips" id="cG">
           <button type="button" data-v="200000">200.000</button>
           <button type="button" data-v="300000">300.000</button>
           <button type="button" data-v="500000">500.000</button>
           <button type="button" data-v="700000">700.000</button>
         </div>
-        <div class="warn" id="wG" hidden>Số tiền giảm phải nhỏ hơn giá gốc.</div>
+        <div class="warn" id="wG" hidden></div>
       </div>
 
       <div class="sum">
@@ -249,8 +257,15 @@ function txt(f, s, sm){
 }
 
 let url = null, timer = null, lastBlob = null, dirty = true;
+// Điền "Số tiền giảm" hoặc "Giá sau giảm": ô kia tự tính. Đổi giá gốc thì giữ nguyên ô vừa điền.
+let nguon = 'giam';
+function dongBo(){
+  const G = goc();
+  if (nguon === 'sau') { const s = so($('sau').value); $('giam').value = s > 0 && s < G ? fmt(G - s) : ''; }
+  else { const g = so($('giam').value); $('sau').value = g > 0 && g < G ? fmt(G - g) : ''; }
+}
 function render(){
-  dirty = true; clearTimeout(timer); timer = null;
+  dirty = true; clearTimeout(timer); timer = null; dongBo();
   const d = data(), L = F[mau];
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, 2400, 1200);
@@ -265,7 +280,9 @@ function render(){
   cv.toBlob(b => { if (!b) return; lastBlob = b; dirty = false; const u = URL.createObjectURL(b); $('out').src = u; if (url) URL.revokeObjectURL(url); url = u; }, 'image/png');
 
   // Bảng tóm tắt + tin nhắn
-  $('wG').hidden = !(d.g >= d.G);
+  const sau = so($('sau').value), loi = nguon === 'sau' ? sau >= d.G : d.g >= d.G;
+  $('wG').hidden = !loi;
+  $('wG').textContent = nguon === 'sau' ? 'Giá sau giảm phải nhỏ hơn giá gốc.' : 'Số tiền giảm phải nhỏ hơn giá gốc.';
   const con = d.ok ? d.G - d.g : d.G;
   $('sCon').textContent = fmt(con) + ' đ';
   $('sCoc').textContent = fmt(Math.round(con / 2)) + ' đ';
@@ -343,8 +360,9 @@ async function copy(){
   $('cO').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { $('goc').value = fmt(+v); st.set('goc', v); render(); } });
   $('han').value = isoPlus(7);
   for (const id of ['ten', 'han', 'ma']) $(id).addEventListener('input', later);
-  $('giam').addEventListener('input', e => { const n = so(e.target.value); e.target.value = n ? fmt(n) : ''; later(); });
-  $('cG').addEventListener('click', e => { const v = e.target.dataset.v; if (v) { $('giam').value = fmt(+v); render(); } });
+  $('giam').addEventListener('input', e => { const n = so(e.target.value); e.target.value = n ? fmt(n) : ''; nguon = 'giam'; dongBo(); later(); });
+  $('sau').addEventListener('input', e => { const n = so(e.target.value); e.target.value = n ? fmt(n) : ''; nguon = 'sau'; dongBo(); later(); });
+  $('cG').addEventListener('click', e => { const v = e.target.dataset.v; if (v) { $('giam').value = fmt(+v); nguon = 'giam'; render(); } });
   $('cH').addEventListener('click', e => { const v = e.target.dataset.d; if (v) { $('han').value = isoPlus(+v); render(); } });
   for (const b of document.querySelectorAll('.mau button')) b.addEventListener('click', () => setMau(b.dataset.m, true));
   $('dl').addEventListener('click', save);
