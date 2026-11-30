@@ -36,6 +36,7 @@
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .chips button{all:unset;cursor:pointer;font-weight:700;font-size:14px;padding:7px 12px;border-radius:999px;border:2px solid var(--ink);background:#fff}
   .chips button:active{background:var(--yellow)}
+  .chips button[aria-pressed=true]{background:var(--yellow);box-shadow:3px 3px 0 var(--ink)}
   .sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;background:var(--pearl);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--slate)}
   .sum b{display:block;font-family:var(--f-head);font-stretch:110%;font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums}
   .warn{color:var(--red);font-weight:700;font-size:14px;margin-top:6px}
@@ -98,7 +99,6 @@
         <input type="text" id="goc" inputmode="numeric" placeholder="2.000.000">
         <div class="chips" id="cO">
           <button type="button" data-v="2000000">2.000.000</button>
-          <button type="button" data-v="2800000">Song ngữ 2.800.000</button>
           <button type="button" data-v="2500000">2.500.000</button>
           <button type="button" data-v="3000000">3.000.000</button>
         </div>
@@ -122,6 +122,13 @@
           <button type="button" data-v="700000">700.000</button>
         </div>
         <div class="warn" id="wG" hidden></div>
+      </div>
+
+      <div>
+        <span class="lb">Thêm vào voucher <small>(bấm để bật/tắt)</small></span>
+        <div class="chips">
+          <button type="button" id="qua" aria-pressed="false">☐ Tặng 1 năm tên miền chính chủ</button>
+        </div>
       </div>
 
       <div class="sum">
@@ -175,7 +182,8 @@ const F = {
     con:  {x: 605.9, y: 452.2, s: 48, w: 800, sx: 1.12, max: 392, c: '#015afc'},
     giam: {x: 1267,  y: 450,   s: 62, w: 900, sx: 1.12, max: 300, c: '#f71d4a', al: 'c', sm: 34, gap: 4, smdy: -9},
     goc:  {x: 192,   y: 452.2, s: 34, w: 800, sx: 1, max: 226, c: '#0a0f2e', gach: 1, fam: BVP},
-    ma:   {x: 1286.5,y: 538,   s: 26, w: 800, sx: 1,    max: 300, al: 'c', ls: 1.56}
+    ma:   {x: 1286.5,y: 538,   s: 26, w: 800, sx: 1,    max: 300, al: 'c', ls: 1.56},
+    qua:  {x: 590,   y: 204,   s: 23, h: 52, max: 410, bg: '#fcce04', fg: '#0a0f2e'}
   },
   B: {
     ten:  {x: 186,   y: 615,   s: 30, w: 800, sx: 1.08, max: 346, rot: {cx: 360, cy: 472, deg: 3}},
@@ -183,7 +191,8 @@ const F = {
     giam: {x: 1221.6,y: 417.6, s: 70, w: 900, sx: 1.12, max: 530, al: 'c', sm: 38, gap: 6, smdy: -11, rot: {cx: 1221.6, cy: 393.6, deg: -1.5}},
     goc:  {x: 700,   y: 521.6, s: 32, w: 800, sx: 1, max: 214, c: '#0a0f2e', gach: 1, fam: BVP},
     con:  {x: 1075.7,y: 521.6, s: 46, w: 800, sx: 1.12, max: 424, c: '#015afc'},
-    han:  {x: 884.8, y: 594.6, s: 32, w: 700, sx: 1.08, max: 312}
+    han:  {x: 884.8, y: 594.6, s: 32, w: 700, sx: 1.08, max: 312},
+    qua:  {x: 1045,  y: 126,   s: 23, h: 52, max: 455, bg: '#f71d4a', fg: '#ffffff', rot: {cx: 1270, cy: 126, deg: -2}}
   },
   C: {
     rot: {cx: 800, cy: 405, deg: -1.5},
@@ -192,7 +201,8 @@ const F = {
     con:  {x: 638.1, y: 464.7, s: 48, w: 800, sx: 1.12, max: 392, c: '#015afc'},
     giam: {x: 1282,  y: 356,   s: 58, w: 900, sx: 1.12, max: 300, c: '#f71d4a', al: 'c', sm: 34, gap: 4, smdy: -8},
     goc:  {x: 170,   y: 464.7, s: 34, w: 800, sx: 1, max: 226, c: '#0a0f2e', gach: 1, fam: BVP},
-    ma:   {x: 1282,  y: 484,   s: 26, w: 800, sx: 1,    max: 300, al: 'c', ls: 1.56}
+    ma:   {x: 1282,  y: 484,   s: 26, w: 800, sx: 1,    max: 300, al: 'c', ls: 1.56},
+    qua:  {x: 496,   y: 176,   s: 23, h: 52, max: 440, bg: '#fcce04', fg: '#0a0f2e', al: 'c'}
   }
 };
 
@@ -256,6 +266,27 @@ function txt(f, s, sm){
   ctx.restore();
 }
 
+// Nhãn tuỳ chọn "Tặng 1 năm tên miền chính chủ": nút bo tròn viền đen, đổ bóng
+const QUA = 'TẶNG 1 NĂM TÊN MIỀN CHÍNH CHỦ';
+let qua = false;
+function nhan(f, s){
+  ctx.save();
+  if (f.rot) { ctx.translate(f.rot.cx, f.rot.cy); ctx.rotate(f.rot.deg * Math.PI / 180); ctx.translate(-f.rot.cx, -f.rot.cy); }
+  ctx.font = `800 ${f.s}px "Saira","Be Vietnam Pro",sans-serif`;
+  const pad = f.h * 0.5, ls = f.s * 0.06;
+  const tw = w => [...s].reduce((a, ch) => a + ctx.measureText(ch).width + ls, -ls);
+  let sx = 1, w = tw() + pad * 2;
+  if (w > f.max) { sx = (f.max - pad * 2) / tw(); w = f.max; }
+  const x = f.al === 'c' ? f.x - w / 2 : f.x, y = f.y - f.h / 2;
+  ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w, f.h, f.h / 2); ctx.fillStyle = '#0a0f2e'; ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x, y, w, f.h, f.h / 2); ctx.fillStyle = f.bg; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#0a0f2e'; ctx.stroke();
+  ctx.fillStyle = f.fg; ctx.textBaseline = 'middle';
+  ctx.save(); ctx.translate(x + pad, f.y + 1); ctx.scale(sx, 1);
+  let cx = 0; for (const ch of s) { ctx.fillText(ch, cx, 0); cx += ctx.measureText(ch).width + ls; }
+  ctx.restore(); ctx.restore();
+}
+
 let url = null, timer = null, lastBlob = null, dirty = true;
 // Điền "Số tiền giảm" hoặc "Giá sau giảm": ô kia tự tính. Đổi giá gốc thì giữ nguyên ô vừa điền.
 let nguon = 'giam';
@@ -277,6 +308,7 @@ function render(){
     txt(f, d[k]);
   }
   if (d.giam) { const f = Object.assign({}, L.giam); if (!f.rot && L.rot) f.rot = L.rot; txt(f, d.giam, 'đ'); }
+  if (qua) { const f = Object.assign({}, L.qua); if (!f.rot && L.rot) f.rot = L.rot; nhan(f, QUA); }
   cv.toBlob(b => { if (!b) return; lastBlob = b; dirty = false; const u = URL.createObjectURL(b); $('out').src = u; if (url) URL.revokeObjectURL(url); url = u; }, 'image/png');
 
   // Bảng tóm tắt + tin nhắn
@@ -289,7 +321,7 @@ function render(){
   $('msg').textContent =
 `Dạ ProXi gửi ${d.ten || '[Tên]'} voucher ưu đãi riêng như đã hứa nhé 🎁
 
-Voucher giảm ${d.giam || '[số tiền]'} đ cho ${mau === 'C' || d.G === GOC_SONG_NGU ? 'Gói Profile Xịn bản song ngữ' : 'Gói Profile Xịn'}, có hiệu lực đến hết ngày ${d.han || '[ngày]'}.
+Voucher giảm ${d.giam || '[số tiền]'} đ cho ${mau === 'C' || d.G === GOC_SONG_NGU ? 'Gói Profile Xịn bản song ngữ' : 'Gói Profile Xịn'}, có hiệu lực đến hết ngày ${d.han || '[ngày]'}.${qua ? '\nĐặc biệt: ProXi tặng bạn 1 năm tên miền chính chủ cho website.' : ''}
 Để giữ ưu đãi, bạn chỉ cần đặt cọc 50% trong thời gian này. ProXi sẽ lên lịch thiết kế cho bạn ngay sau khi nhận cọc.
 
 Bạn nhắn ProXi nếu cần xem lại vài website mẫu trước khi chốt nhé!`;
@@ -363,6 +395,10 @@ async function copy(){
   $('giam').addEventListener('input', e => { const n = so(e.target.value); e.target.value = n ? fmt(n) : ''; nguon = 'giam'; dongBo(); later(); });
   $('sau').addEventListener('input', e => { const n = so(e.target.value); e.target.value = n ? fmt(n) : ''; nguon = 'sau'; dongBo(); later(); });
   $('cG').addEventListener('click', e => { const v = e.target.dataset.v; if (v) { $('giam').value = fmt(+v); nguon = 'giam'; render(); } });
+  qua = st.get('qua') === '1';
+  const datQua = () => { $('qua').setAttribute('aria-pressed', qua); $('qua').textContent = (qua ? '☑ ' : '☐ ') + 'Tặng 1 năm tên miền chính chủ'; };
+  datQua();
+  $('qua').addEventListener('click', () => { qua = !qua; st.set('qua', qua ? '1' : '0'); datQua(); render(); });
   $('cH').addEventListener('click', e => { const v = e.target.dataset.d; if (v) { $('han').value = isoPlus(+v); render(); } });
   for (const b of document.querySelectorAll('.mau button')) b.addEventListener('click', () => setMau(b.dataset.m, true));
   $('dl').addEventListener('click', save);
