@@ -95,6 +95,7 @@
         <input type="text" id="goc" inputmode="numeric" placeholder="2.000.000">
         <div class="chips" id="cO">
           <button type="button" data-v="2000000">2.000.000</button>
+          <button type="button" data-v="2800000">Song ngữ 2.800.000</button>
           <button type="button" data-v="2500000">2.500.000</button>
           <button type="button" data-v="3000000">3.000.000</button>
         </div>
@@ -255,7 +256,7 @@ function render(){
   $('msg').textContent =
 `Dạ ProXi gửi ${d.ten || '[Tên]'} voucher ưu đãi riêng như đã hứa nhé 🎁
 
-Voucher giảm ${d.giam || '[số tiền]'} đ cho Gói Profile Xịn, có hiệu lực đến hết ngày ${d.han || '[ngày]'}.
+Voucher giảm ${d.giam || '[số tiền]'} đ cho ${d.G === 2800000 ? 'Gói Profile Xịn bản song ngữ' : 'Gói Profile Xịn'}, có hiệu lực đến hết ngày ${d.han || '[ngày]'}.
 Để giữ ưu đãi, bạn chỉ cần đặt cọc 50% trong thời gian này. ProXi sẽ lên lịch thiết kế cho bạn ngay sau khi nhận cọc.
 
 Bạn nhắn ProXi nếu cần xem lại vài website mẫu trước khi chốt nhé!`;
@@ -318,7 +319,7 @@ async function copy(){
   $('ma').value = st.get('ma') || 'PX-001';
   $('goc').value = fmt(so(st.get('goc')) || GOC_MAC_DINH);
   $('goc').addEventListener('input', e => { const n = so(e.target.value); e.target.value = n ? fmt(n) : ''; st.set('goc', n || ''); later(); });
-  $('cO').addEventListener('click', e => { const v = e.target.dataset.v; if (v) { $('goc').value = fmt(+v); st.set('goc', v); render(); } });
+  $('cO').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { $('goc').value = fmt(+v); st.set('goc', v); render(); } });
   $('han').value = isoPlus(7);
   for (const id of ['ten', 'han', 'ma']) $(id).addEventListener('input', later);
   $('giam').addEventListener('input', e => { const n = so(e.target.value); e.target.value = n ? fmt(n) : ''; later(); });
